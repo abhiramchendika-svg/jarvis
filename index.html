@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#020810">
+<title>J.A.R.V.I.S.</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============ BOOT SCREEN ============ -->
+<div id="boot-screen">
+  <div class="boot-ring">
+    <div class="arc-core"></div>
+    <svg viewBox="0 0 200 200" class="boot-svg">
+      <circle cx="100" cy="100" r="88" class="ring r1"/>
+      <circle cx="100" cy="100" r="72" class="ring r2"/>
+      <circle cx="100" cy="100" r="56" class="ring r3"/>
+    </svg>
+  </div>
+  <div id="boot-log"></div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" class="hidden">
+
+  <!-- Top HUD bar -->
+  <header id="hud-bar">
+    <div class="hud-left">
+      <div class="arc-mini" title="J.A.R.V.I.S."></div>
+      <span class="brand">J.A.R.V.I.S.</span>
+      <span id="status-text" class="status-text">SYSTEMS ONLINE</span>
+    </div>
+    <div class="hud-center">
+      <canvas id="waveform" width="360" height="44" aria-hidden="true"></canvas>
+    </div>
+    <div class="hud-right">
+      <div class="gauge" title="decorative">
+        <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="gauge-bg"/><circle cx="20" cy="20" r="16" class="gauge-fg g1"/></svg>
+        <span class="gauge-label">PWR</span>
+      </div>
+      <div class="gauge" title="decorative">
+        <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="gauge-bg"/><circle cx="20" cy="20" r="16" class="gauge-fg g2"/></svg>
+        <span class="gauge-label">NET</span>
+      </div>
+      <div id="hud-clock">--:--:--</div>
+      <div id="hud-weather" title="local conditions">--</div>
+    </div>
+  </header>
+
+  <div id="main">
+    <!-- Nav rail -->
+    <nav id="rail">
+      <button class="rail-btn active" data-panel="chat" title="Assistant (1)">
+        <svg viewBox="0 0 24 24"><path d="M4 4h16v12H7l-3 3z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        <span>CHAT</span>
+      </button>
+      <button class="rail-btn" data-panel="code" title="Coding copilot (2)">
+        <svg viewBox="0 0 24 24"><path d="M8 6 3 12l5 6M16 6l5 6-5 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        <span>CODE</span>
+      </button>
+      <button class="rail-btn" data-panel="news" title="News briefing (3)">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 9h16M9 9v10" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        <span>NEWS</span>
+      </button>
+      <button class="rail-btn" data-panel="tasks" title="Reminders & tasks (4)">
+        <svg viewBox="0 0 24 24"><path d="M4 6h12M4 12h12M4 18h8M19 5v6M16 8h6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        <span>TASKS</span>
+      </button>
+      <button class="rail-btn" data-panel="notes" title="Notes (5)">
+        <svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM16 3v3h3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        <span>NOTES</span>
+      </button>
+      <div class="rail-spacer"></div>
+      <button class="rail-btn" data-panel="settings" title="Settings (6)">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1" stroke="currentColor" stroke-width="1.6"/></svg>
+        <span>CONFIG</span>
+      </button>
+    </nav>
+
+    <!-- ===== CHAT PANEL (shared by chat & code modes) ===== -->
+    <section id="panel-chat" class="panel active">
+      <div id="mode-strip">
+        <span id="mode-indicator">GENERAL ASSISTANT</span>
+        <div class="strip-actions">
+          <input id="history-search" type="search" placeholder="Search transcript…">
+          <button id="export-chat" class="ghost-btn" title="Export transcript">EXPORT</button>
+          <button id="clear-chat" class="ghost-btn danger" title="Clear history">CLEAR</button>
+        </div>
+      </div>
+      <div id="transcript" aria-live="polite"></div>
+      <div id="composer">
+        <button id="mic-btn" title="Push to talk (Ctrl+Space)">
+          <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+        </button>
+        <textarea id="chat-input" rows="1" placeholder="Type to J.A.R.V.I.S. — or press Ctrl+Space to speak"></textarea>
+        <button id="send-btn" title="Send">
+          <svg viewBox="0 0 24 24"><path d="M3 12 21 4l-6 8 6 8z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+        </button>
+        <button id="stop-speech" class="hidden" title="Silence">■</button>
+      </div>
+      <div id="listen-hint" class="hidden">● LISTENING…</div>
+    </section>
+
+    <!-- ===== NEWS PANEL ===== -->
+    <section id="panel-news" class="panel">
+      <div class="panel-head">
+        <h2>DAILY BRIEFING</h2>
+        <div>
+          <button id="brief-btn" class="cta-btn">BRIEF ME</button>
+          <button id="brief-speak" class="ghost-btn" title="Read the briefing aloud">SPEAK</button>
+        </div>
+      </div>
+      <div id="brief-summary" class="hidden"></div>
+      <div id="news-cards"><p class="dim">No briefing yet, Sir. Say "Jarvis, brief me" or press the button.</p></div>
+    </section>
+
+    <!-- ===== TASKS PANEL ===== -->
+    <section id="panel-tasks" class="panel">
+      <div class="panel-head"><h2>REMINDERS &amp; TASKS</h2></div>
+      <form id="task-form">
+        <input id="task-input" type="text" placeholder='Add a task — or say "Remind me at 5pm to…"'>
+        <input id="task-time" type="datetime-local" title="Optional reminder time">
+        <button type="submit" class="cta-btn">ADD</button>
+      </form>
+      <ul id="task-list"></ul>
+    </section>
+
+    <!-- ===== NOTES PANEL ===== -->
+    <section id="panel-notes" class="panel">
+      <div class="panel-head">
+        <h2>NOTES</h2>
+        <button id="note-add" class="cta-btn">NEW NOTE</button>
+      </div>
+      <div id="notes-grid"></div>
+    </section>
+
+    <!-- ===== SETTINGS PANEL ===== -->
+    <section id="panel-settings" class="panel">
+      <div class="panel-head"><h2>CONFIGURATION</h2></div>
+      <div id="settings-form">
+
+        <fieldset>
+          <legend>IDENTITY</legend>
+          <label>Your name <input id="set-name" type="text" placeholder="Abhi"></label>
+          <label>How J.A.R.V.I.S. addresses you <input id="set-honorific" type="text" placeholder="Sir"></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>API KEYS <span class="dim small">(stored only in this browser's localStorage)</span></legend>
+          <label>Anthropic API key <input id="set-anthropic" type="password" placeholder="sk-ant-…" autocomplete="off"></label>
+          <label>Claude model
+            <select id="set-model">
+              <option value="claude-sonnet-5">Claude Sonnet 5</option>
+              <option value="claude-opus-4-8">Claude Opus 4.8</option>
+              <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5</option>
+            </select>
+          </label>
+          <label>ElevenLabs API key <span class="dim small">(optional — falls back to browser voice)</span> <input id="set-eleven" type="password" placeholder="xi-…" autocomplete="off"></label>
+          <label>NewsAPI key <span class="dim small">(newsapi.org — for briefings)</span> <input id="set-newsapi" type="password" autocomplete="off"></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>VOICE</legend>
+          <label class="row"><input id="set-tts" type="checkbox" checked> Voice replies (TTS)</label>
+          <label class="row"><input id="set-wake" type="checkbox"> Wake-word listening</label>
+          <label>Wake word <input id="set-wakeword" type="text" placeholder="jarvis"></label>
+          <label>ElevenLabs voice ID <input id="set-voiceid" type="text" placeholder="onwK4e9ZLuTAKqWW03F9 (Daniel — British)"></label>
+          <label>Browser fallback voice <select id="set-webvoice"></select></label>
+          <label>Speech rate <input id="set-rate" type="range" min="0.7" max="1.3" step="0.05" value="1"></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>NEWS TOPICS</legend>
+          <label>Topics (comma-separated) <input id="set-topics" type="text" placeholder="technology, world, artificial intelligence"></label>
+          <label class="row"><input id="set-morningbrief" type="checkbox"> Auto-brief on first open of the day</label>
+        </fieldset>
+
+        <fieldset>
+          <legend>CODING STACK</legend>
+          <label>Preferred languages / stack <input id="set-stack" type="text" placeholder="TypeScript, React, Python, Postgres"></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>MEMORY</legend>
+          <label>Things J.A.R.V.I.S. should remember <textarea id="set-memory" rows="4" placeholder="One fact per line — projects, preferences, recurring topics…"></textarea></label>
+          <button id="wipe-all" class="ghost-btn danger">WIPE ALL LOCAL DATA</button>
+        </fieldset>
+
+        <button id="save-settings" class="cta-btn big">SAVE CONFIGURATION</button>
+        <p id="settings-saved" class="dim hidden">Configuration saved, Sir.</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
